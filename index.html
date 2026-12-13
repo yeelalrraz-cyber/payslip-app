@@ -131,6 +131,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .day{font-size:.85rem;padding:4px 10px;border-radius:999px;font-weight:600;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent)}
 .day[aria-pressed="false"]{background:transparent;color:var(--muted);border:1px dashed var(--muted);text-decoration:line-through}
 .day .x{margin-inline-start:6px;opacity:.7}
+.hols{display:grid;gap:6px}
+.holrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+.holn{font-weight:600;min-width:9em}
+.holpay{font-size:.85rem;color:var(--muted)}
 .addhol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;align-items:end}
 input[readonly]{opacity:.75}
 </style>
@@ -256,8 +260,8 @@ input[readonly]{opacity:.75}
         <div class="days" id="dayList"></div>
         <div class="fields">
           <label class="f">ימי מנוחה שבועית שעבדה<input type="number" id="restDays" min="0" step="1" value="3"></label>
-          <label class="f">ימי חג שעבדה<input type="number" id="holDays" min="0" step="1" value="0"></label>
-          <label class="f">ימי חג שלקחה (חופש)<input type="number" id="holTaken" min="0" step="1" value="0"><span class="hint">יורדים מיתרת 9 ימי החג</span></label>
+          <label class="f">ימי חג שעבדה<input type="number" id="holDays" min="0" step="1" value="0"><span class="hint">משולמים בתעריף שבת</span></label>
+          <label class="f">ימי חג שלקחה (חופש)<input type="number" id="holTaken" min="0" step="1" value="0"><span class="hint">שכר רגיל, יורדים מיתרת 9 ימי החג</span></label>
           <label class="f">ימי חופשה שנתית שניצלה<input type="number" id="vacTaken" min="0" step="0.5" value="0"><span class="hint">משולמים בתוך המשכורת</span></label>
           <label class="f">ימי מחלה ברצף<input type="number" id="sickDays" min="0" step="1" value="0"><span class="hint">יום 1 ללא תשלום, ימים 2–3 ב־50%</span></label>
           <label class="f">ימי היעדרות ללא תשלום<input type="number" id="unpaidDays" min="0" step="1" value="0"></label>
@@ -1002,8 +1006,17 @@ function syncAuto(){
   const chip=(kind,d,label,worked)=>`<button type="button" class="day" data-kind="${kind}" data-d="${d}" aria-pressed="${worked}" title="${worked?'עבדה. לחיצה: לא עבדה':'לא עבדה. לחיצה: עבדה'}">${label}</button>`;
   box.innerHTML=`<span class="lbl">ימי מנוחה בתקופה: עבדה ב־${rw} מתוך ${rest.length}. לחצי על יום שלא עבדה בו.</span>
     <div class="chips">${rest.map(d=>chip('rest',d,`${DAYN[new Date(d+'T00:00').getDay()]} ${dShort(d).slice(0,-3)}`,!restOff.includes(d))).join('')||'<span class="note">אין</span>'}</div>
-    <span class="lbl">ימי חג בתקופה: עבדה ב־${hw} מתוך ${hol.length}. חג שלא עבדה בו יורד מיתרת ימי החג.</span>
-    <div class="chips">${hol.map(h=>chip('hol',h.d,`${esc(h.n)} ${dShort(h.d).slice(0,-3)}`,!holOff.includes(h.d))+(h.added?`<button type="button" class="ghost" data-rmhol="${h.d}" aria-label="הסרת ${esc(h.n)}" style="padding:2px 8px;font-size:.8rem">הסרה</button>`:'')).join('')||'<span class="note">אין חגים בחודש הזה</span>'}</div>
+    <span class="lbl">ימי חג החודש: לכל חג בחרי אם לקחה אותו או עבדה בו.</span>
+    <div class="hols">${hol.map(h=>{const w=!holOff.includes(h.d);return `<div class="holrow">
+        <span class="holn">${esc(h.n)} · ${DAYN[new Date(h.d+'T00:00').getDay()]} ${dShort(h.d).slice(0,-3)}</span>
+        <span class="seg" role="group" aria-label="${esc(h.n)}">
+          <button type="button" class="holopt" data-d="${h.d}" data-w="0" aria-pressed="${!w}">לקחה את החג</button>
+          <button type="button" class="holopt" data-d="${h.d}" data-w="1" aria-pressed="${w}">עבדה בחג</button>
+        </span>
+        <span class="holpay">${w?`תעריף שבת ${f2(num('rHol'))} ₪`:'שכר רגיל, יורד מיתרת החגים'}</span>
+        ${h.added?`<button type="button" class="ghost" data-rmhol="${h.d}" aria-label="הסרת ${esc(h.n)}" style="padding:2px 8px;font-size:.8rem">הסרה</button>`:''}
+      </div>`;}).join('')||'<span class="note">אין חגים בחודש הזה</span>'}</div>
+    ${hol.length?`<span class="note">לקחה: ${hol.length-hw} · עבדה: ${hw}${hw?` · תוספת לתשלום ${f2(hw*num('rHol'))} ₪`:''}</span>`:''}
     <div class="addhol">
       <label class="f">תאריך<input type="date" id="newHolD" min="${ymd(from)}" max="${ymd(to)}"></label>
       <label class="f">שם החג<input id="newHolN" placeholder="למשל: עיד אל-פיטר"></label>
@@ -1011,6 +1024,8 @@ function syncAuto(){
     </div>`;
 }
 $('dayList').addEventListener('click',e=>{
+  const o=e.target.closest('.holopt');
+  if(o){ const d=o.dataset.d; holOff=holOff.filter(x=>x!==d); if(o.dataset.w==='0') holOff.push(d); calc(); updateState(); const n=document.querySelector(`.holopt[data-d="${d}"][data-w="${o.dataset.w}"]`); if(n) n.focus(); return; }
   const c=e.target.closest('.day');
   if(c){ const d=c.dataset.d, arr=c.dataset.kind==='rest'?restOff:holOff; const i=arr.indexOf(d); if(i>=0)arr.splice(i,1); else arr.push(d); calc(); updateState(); const n=document.querySelector(`.day[data-d="${d}"]`); if(n) n.focus(); return; }
   const r=e.target.closest('[data-rmhol]'); if(r){ holAdd=holAdd.filter(h=>h.d!==r.dataset.rmhol); holOff=holOff.filter(d=>d!==r.dataset.rmhol); calc(); updateState(); return; }
