@@ -318,7 +318,6 @@ input[readonly]{opacity:.75}
         <div class="fields">
           <label class="f">משכורת חודשית ברוטו (ברירת מחדל)<input type="number" id="rBase" step="0.01" value="6443.85"></label>
           <label class="f">שכר מינימום (לחישוב פנסיה)<input type="number" id="rMin" step="0.01" value="6443.85"></label>
-          <label class="f">שעות בחודש<input type="number" id="rHours" step="1" value="182"></label>
           <label class="f">ימי עבודה בחודש<input type="number" id="rDays" step="1" value="26"><span class="hint">ערך יום = ברוטו ÷ ימים</span></label>
           <label class="f">יום מנוחה / חג<input type="number" id="rHol" step="0.01" value="439.74"></label>
           <label class="f">יום הבראה<input type="number" id="rRec" step="0.01" value="451.50"></label>
@@ -367,7 +366,7 @@ input[readonly]{opacity:.75}
 const $=id=>document.getElementById(id);
 const PROFILE=['employer','employerId','employerAddr','worker','passport','start','end','restWd','holCal','recPlan','wBase','veteran','dHousing','dFood','dHealth','dExtra','oRec','oSev','oPen','oVac','oSick','oHol','oFund'];
 const MONTHLY=['autoDays','restDays','holDays','holTaken','vacTaken','sickDays','unpaidDays','recMode','dVisa','otherAdd','otherAddLbl','pRec','pSev','pPen','pVac','pSick','pHol','fundPrev','fundUsed','fundUsedLbl'];
-const RATES=['rBase','rMin','rHours','rDays','rHol','rRec','rAdv','rBL','rPen','rSev','rCorp'];
+const RATES=['rBase','rMin','rDays','rHol','rRec','rAdv','rBL','rPen','rSev','rCorp'];
 const MONTH_BLANK={autoDays:true,restDays:'0',holDays:'0',holTaken:'0',vacTaken:'0',sickDays:'0',unpaidDays:'0',recMode:'none',dVisa:'0',otherAdd:'0',otherAddLbl:'',fundUsed:'0',fundUsedLbl:''};
 const OPEN_MAP={pRec:'oRec',pSev:'oSev',pPen:'oPen',pVac:'oVac',pSick:'oSick',pHol:'oHol',fundPrev:'oFund'};
 const RES_MAP={pRec:'recNew',pSev:'sevNew',pPen:'penNew',pVac:'vacNew',pSick:'sickNew',pHol:'holNew',fundPrev:'fundNew'};
@@ -397,7 +396,7 @@ const L={
  he:{dir:'rtl',title:'תלוש שכר לחודש',printed:'הודפס בתאריך',empName:'שם המעסיק',empId:'מספר ת.ז המעסיק',empAddr:'כתובת המעסיק',
   to:'לכבוד:',personal:'פרטים אישיים',passport:'מספר דרכון:',jobType:'סוג משרה:',jobTypeV:'משרה מלאה',baseType:'בסיס השכר:',baseTypeV:'חודשי',
   start:'תחילת עבודה:',field:'תחום העסקה:',fieldV:'סיעוד',
-  desc:'תיאור התשלום',qty:'כמות',rate:'תעריף',bsal:'שכר בסיס',pct:'אחוז משרה',pay:'התשלום',
+  desc:'תיאור התשלום',qty:'ימים',rate:'תעריף',bsal:'שכר בסיס',pct:'אחוז משרה',pay:'התשלום',
   base:'שכר בסיס',restWork:'עבודה בימי מנוחה',holWork:'עבודה בימי חג',recPay:'דמי הבראה',other:'תוספת',
   totPay:'סה"כ תשלומים',totSal:'סה"כ שכר:',totDed:'סה"כ ניכויים',payable:'שכר לתשלום',
   dedH:'ניכויים',dedV:'הניכוי',housing:'הוצאות מגורים',food:'ניכויים כלליים',health:'ביטוח בריאות',extra:'נלוות למגורים',sick:'ימי מחלה',unpaid:'היעדרות',visa:'אגרת ויזה',adv:'מקדמות / דמי כיס',
@@ -409,7 +408,7 @@ const L={
  en:{dir:'ltr',title:'Payslip for',printed:'Printed on',empName:'Employer name',empId:'Employer ID number',empAddr:'Employer address',
   to:'To',personal:'Personal details',passport:'Passport number',jobType:'Job type:',jobTypeV:'Full-time',baseType:'Base salary:',baseTypeV:'Monthly',
   start:'Start of employment:',field:'Field of employment:',fieldV:'Caregiving',
-  desc:'Description',qty:'Quantity',rate:'Rate',bsal:'B. Salary',pct:'Work',pay:'Payment',
+  desc:'Description',qty:'Days',rate:'Rate',bsal:'B. Salary',pct:'Work',pay:'Payment',
   base:'Base salary',restWork:'Rest day work',holWork:'Holiday work',recPay:'Convalescence pay',other:'Addition',
   totPay:'Total payments',totSal:'Total salary',totDed:'All deductions',payable:'Salary payable',
   dedH:'Deductions',dedV:'Deduction',housing:'Accommodation',food:'General deductions',health:'Health insurance',extra:'Housing-related',sick:'Sick days',unpaid:'Unpaid absence',visa:'Visa fee',adv:'Advances',
@@ -446,13 +445,13 @@ function calc(){
   const factor=totalWd?Math.min(1,workedWd/totalWd):1;
   if(eDate&&eDate<mStart){err.textContent='תאריך הסיום מוקדם מחודש התלוש.';err.hidden=false;}
 
-  const base=num('wBase')||num('rBase'), hours=num('rHours')||182, dayVal=base/(num('rDays')||26);
+  const base=num('wBase')||num('rBase'), dayVal=base/(num('rDays')||26);
   const hol=num('rHol'), recDay=num('rRec');
 
   // payments
   const pay=[];
   const basePay=r2(base*factor);
-  pay.push({l:t.base,q:hours,r:f2(base/hours),b:f2(base),p:Math.round(factor*100)+'%',v:basePay});
+  pay.push({l:t.base,q:workedWd,r:f2(totalWd?base/totalWd:0),b:f2(base),p:Math.round(factor*100)+'%',v:basePay});
   const rest=num('restDays'); if(rest) pay.push({l:t.restWork,q:rest,r:f2(hol),v:r2(rest*hol)});
   const hd=num('holDays'); if(hd) pay.push({l:t.holWork,q:hd,r:f2(hol),v:r2(hd*hol)});
   const recMode=$('recMode').value;
