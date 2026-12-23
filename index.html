@@ -264,7 +264,7 @@ input[readonly]{opacity:.75}
           <label class="f">ימי חג שלקחה (חופש)<input type="number" id="holTaken" min="0" step="1" value="0"><span class="hint">שכר רגיל, יורדים מיתרת 9 ימי החג</span></label>
           <label class="f">ימי חופשה שנתית שניצלה<input type="number" id="vacTaken" min="0" step="0.5" value="0"><span class="hint">משולמים בתוך המשכורת</span></label>
           <label class="f">ימי מחלה ברצף<input type="number" id="sickDays" min="0" step="1" value="0"><span class="hint">יום 1 ללא תשלום, ימים 2–3 ב־50%</span></label>
-          <label class="f">ימי היעדרות ללא תשלום<input type="number" id="unpaidDays" min="0" step="1" value="0"></label>
+          <label class="f">ימי חופש ללא תשלום<input type="number" id="unpaidDays" min="0" step="0.5" value="0"><span class="hint">יורדים מימי העבודה בשורת שכר הבסיס</span></label>
           <label class="f">דמי הבראה בתלוש הזה
             <select id="recMode">
               <option value="none">לא משולמים החודש (נחסכים בקופה)</option>
@@ -450,8 +450,10 @@ function calc(){
 
   // payments
   const pay=[];
-  const basePay=r2(base*factor);
-  pay.push({l:t.base,q:workedWd,r:f2(totalWd?base/totalWd:0),b:f2(base),p:Math.round(factor*100)+'%',v:basePay});
+  const ud=Math.min(Math.max(num('unpaidDays'),0),workedWd), paidWd=workedWd-ud;
+  const paidFactor=totalWd?Math.min(1,paidWd/totalWd):1;
+  const basePay=r2(base*paidFactor);
+  pay.push({l:t.base,q:paidWd,r:f2(totalWd?base/totalWd:0),b:f2(base),p:Math.round(paidFactor*100)+'%',v:basePay});
   const rest=num('restDays'); if(rest) pay.push({l:t.restWork,q:rest,r:f2(hol),v:r2(rest*hol)});
   const hd=num('holDays'); if(hd) pay.push({l:t.holWork,q:hd,r:f2(hol),v:r2(hd*hol)});
   const recMode=$('recMode').value;
@@ -475,7 +477,6 @@ function calc(){
     {l:t.health,v:r2(num('dHealth')*factor)},
     {l:t.extra,v:r2(num('dExtra')*factor)},
     {l:t.sick,v:r2(sickLost*dayVal)}];
-  const ud=num('unpaidDays'); if(ud) ded.push({l:t.unpaid,v:r2(ud*dayVal)});
   const visa=num('dVisa'); if(visa) ded.push({l:t.visa,v:r2(visa)});
   ded.push({l:t.adv,v:advSum});
   const dedTotal=r2(ded.reduce((s,d)=>s+d.v,0));
