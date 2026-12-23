@@ -264,7 +264,7 @@ input[readonly]{opacity:.75}
           <label class="f">ימי חג שלקחה (חופש)<input type="number" id="holTaken" min="0" step="1" value="0"><span class="hint">שכר רגיל, יורדים מיתרת 9 ימי החג</span></label>
           <label class="f">ימי חופשה שנתית שניצלה<input type="number" id="vacTaken" min="0" step="0.5" value="0"><span class="hint">משולמים בתוך המשכורת</span></label>
           <label class="f">ימי מחלה ברצף<input type="number" id="sickDays" min="0" step="1" value="0"><span class="hint">יום 1 ללא תשלום, ימים 2–3 ב־50%</span></label>
-          <label class="f">ימי חופש ללא תשלום<input type="number" id="unpaidDays" min="0" step="0.5" value="0"><span class="hint">יורדים מימי העבודה בשורת שכר הבסיס</span></label>
+          <label class="f">ימי חופש ללא תשלום<input type="number" id="unpaidDays" min="0" step="0.5" value="0"><span class="hint">יורדים לפי ערך יום חופשה</span></label>
           <label class="f">דמי הבראה בתלוש הזה
             <select id="recMode">
               <option value="none">לא משולמים החודש (נחסכים בקופה)</option>
@@ -319,6 +319,7 @@ input[readonly]{opacity:.75}
           <label class="f">משכורת חודשית ברוטו (ברירת מחדל)<input type="number" id="rBase" step="0.01" value="6443.85"></label>
           <label class="f">שכר מינימום (לחישוב פנסיה)<input type="number" id="rMin" step="0.01" value="6443.85"></label>
           <label class="f">ימי עבודה בחודש<input type="number" id="rDays" step="1" value="26"><span class="hint">ערך יום = ברוטו ÷ ימים</span></label>
+          <label class="f">ערך יום חופשה (₪)<input type="number" id="rVacDay" step="0.01" min="0" value="" placeholder="שכר בסיס ÷ 25"><span class="hint">ריק = שכר הבסיס ÷ 25 (6443.85 ÷ 25 = 257.75). משמש לחופשה ולחופש ללא תשלום.</span></label>
           <label class="f">יום מנוחה / חג<input type="number" id="rHol" step="0.01" value="439.74"></label>
           <label class="f">יום הבראה<input type="number" id="rRec" step="0.01" value="451.50"></label>
           <label class="f">סכום מקדמה רגיל<input type="number" id="rAdv" step="0.01" value="100"></label>
@@ -366,7 +367,7 @@ input[readonly]{opacity:.75}
 const $=id=>document.getElementById(id);
 const PROFILE=['employer','employerId','employerAddr','worker','passport','start','end','restWd','holCal','recPlan','wBase','veteran','dHousing','dFood','dHealth','dExtra','oRec','oSev','oPen','oVac','oSick','oHol','oFund'];
 const MONTHLY=['autoDays','restDays','holDays','holTaken','vacTaken','sickDays','unpaidDays','recMode','dVisa','otherAdd','otherAddLbl','pRec','pSev','pPen','pVac','pSick','pHol','fundPrev','fundUsed','fundUsedLbl'];
-const RATES=['rBase','rMin','rDays','rHol','rRec','rAdv','rBL','rPen','rSev','rCorp'];
+const RATES=['rBase','rMin','rDays','rVacDay','rHol','rRec','rAdv','rBL','rPen','rSev','rCorp'];
 const MONTH_BLANK={autoDays:true,restDays:'0',holDays:'0',holTaken:'0',vacTaken:'0',sickDays:'0',unpaidDays:'0',recMode:'none',dVisa:'0',otherAdd:'0',otherAddLbl:'',fundUsed:'0',fundUsedLbl:''};
 const OPEN_MAP={pRec:'oRec',pSev:'oSev',pPen:'oPen',pVac:'oVac',pSick:'oSick',pHol:'oHol',fundPrev:'oFund'};
 const RES_MAP={pRec:'recNew',pSev:'sevNew',pPen:'penNew',pVac:'vacNew',pSick:'sickNew',pHol:'holNew',fundPrev:'fundNew'};
@@ -399,7 +400,7 @@ const L={
   desc:'תיאור התשלום',qty:'ימים',rate:'תעריף',bsal:'שכר בסיס',pct:'אחוז משרה',pay:'התשלום',
   base:'שכר בסיס',restWork:'עבודה בימי מנוחה',holWork:'עבודה בימי חג',recPay:'דמי הבראה',other:'תוספת',
   totPay:'סה"כ תשלומים',totSal:'סה"כ שכר:',totDed:'סה"כ ניכויים',payable:'שכר לתשלום',
-  dedH:'ניכויים',dedV:'הניכוי',housing:'הוצאות מגורים',food:'ניכויים כלליים',health:'ביטוח בריאות',extra:'נלוות למגורים',sick:'ימי מחלה',unpaid:'היעדרות',visa:'אגרת ויזה',adv:'מקדמות / דמי כיס',
+  dedH:'ניכויים',dedV:'הניכוי',housing:'הוצאות מגורים',food:'ניכויים כלליים',health:'ביטוח בריאות',extra:'נלוות למגורים',sick:'ימי מחלה',unpaid:'היעדרות',unpaidLv:'חופש ללא תשלום',visa:'אגרת ויזה',adv:'מקדמות / דמי כיס',
   due:'יתרה לתשלום',subject:'נושא',cur:'נתונים שוטפים',curRate:'תעריף שוטף',used:'ימים שנוצלו',acc:'נתונים מצטברים',
   rec:'הבראה',sev:'פיצויים',pen:'פיקדון גמל',vac:'יתרת ימי חופשה',hol:'יתרת ימי חג',sickBal:'יתרת ימי מחלה',
   gen:'נתונים כלליים',method:'אופן תשלום',methodV:'חודשי',bl:'ביטוח לאומי',law:'*זכאות על פי חוק',nopay:'לא לתשלום',penFrom:'מ־',sign:'חתימה',
@@ -411,7 +412,7 @@ const L={
   desc:'Description',qty:'Days',rate:'Rate',bsal:'B. Salary',pct:'Work',pay:'Payment',
   base:'Base salary',restWork:'Rest day work',holWork:'Holiday work',recPay:'Convalescence pay',other:'Addition',
   totPay:'Total payments',totSal:'Total salary',totDed:'All deductions',payable:'Salary payable',
-  dedH:'Deductions',dedV:'Deduction',housing:'Accommodation',food:'General deductions',health:'Health insurance',extra:'Housing-related',sick:'Sick days',unpaid:'Unpaid absence',visa:'Visa fee',adv:'Advances',
+  dedH:'Deductions',dedV:'Deduction',housing:'Accommodation',food:'General deductions',health:'Health insurance',extra:'Housing-related',sick:'Sick days',unpaid:'Unpaid absence',unpaidLv:'Unpaid leave',visa:'Visa fee',adv:'Advances',
   due:'Balance due',subject:'Subject',cur:'Current totals',curRate:'Current rate',used:'Days used',acc:'Totals',
   rec:'Convalescence',sev:'Severance pay',pen:'Pension deposit',vac:'Vacation balance',hol:'Holiday balance',sickBal:'Sick days balance',
   gen:'General data',method:'Payment method',methodV:'Monthly',bl:'National insurance',law:'*Eligibility under the law',nopay:'Not payable',penFrom:'From ',sign:'Signature',
@@ -445,15 +446,15 @@ function calc(){
   const factor=totalWd?Math.min(1,workedWd/totalWd):1;
   if(eDate&&eDate<mStart){err.textContent='תאריך הסיום מוקדם מחודש התלוש.';err.hidden=false;}
 
-  const base=num('wBase')||num('rBase'), dayVal=base/(num('rDays')||26);
+  const base=num('wBase')||num('rBase'), dayVal=base/(num('rDays')||26), vacDay=r2(num('rVacDay')||base/25);
   const hol=num('rHol'), recDay=num('rRec');
 
   // payments
   const pay=[];
-  const ud=Math.min(Math.max(num('unpaidDays'),0),workedWd), paidWd=workedWd-ud;
-  const paidFactor=totalWd?Math.min(1,paidWd/totalWd):1;
-  const basePay=r2(base*paidFactor);
-  pay.push({l:t.base,q:paidWd,r:f2(totalWd?base/totalWd:0),b:f2(base),p:Math.round(paidFactor*100)+'%',v:basePay});
+  const ud=Math.min(Math.max(num('unpaidDays'),0),workedWd);
+  const fullPay=r2(base*factor), unpaidVal=r2(Math.min(ud*vacDay,fullPay)), basePay=r2(fullPay-unpaidVal);
+  pay.push({l:t.base,q:workedWd,r:f2(totalWd?base/totalWd:0),b:f2(base),p:Math.round(factor*100)+'%',v:fullPay});
+  if(ud) pay.push({l:t.unpaidLv,q:ud,r:f2(vacDay),v:-unpaidVal});
   const rest=num('restDays'); if(rest) pay.push({l:t.restWork,q:rest,r:f2(hol),v:r2(rest*hol)});
   const hd=num('holDays'); if(hd) pay.push({l:t.holWork,q:hd,r:f2(hol),v:r2(hd*hol)});
   const recMode=$('recMode').value;
@@ -501,7 +502,7 @@ function calc(){
   // fund
   const fund=[
     {l:t.fRec,c:recMode==='monthly'?(lang==='he'?'משולם בתלוש':'Paid in payslip'):`${recYearDays} × ${f2(recDay)} ÷ 12`,v:recMode==='monthly'?0:recAccMoney},
-    {l:t.fVac,c:`${vy} × ${f2(dayVal)} ÷ 12`,v:r2(vacAcc*dayVal)},
+    {l:t.fVac,c:`${vy} × ${f2(vacDay)} ÷ 12`,v:r2(vacAcc*vacDay)},
     {l:t.fPen,c:penElig?`${f2(num('rMin'))} × ${num('rPen')}%`:(lang==='he'?`מתחילה ב־${penStartLbl}`:`Starts ${penStartLbl}`),v:pen},
     {l:t.fSev,c:`${f2(basePay)} ÷ 12`,v:sevMonth}];
   const fundMonth=r2(fund.reduce((s,f)=>s+f.v,0));
@@ -527,7 +528,7 @@ function calc(){
     [t.rec+(recMode!=='monthly'?NP:''),f2(recYearDays/12),f2(recDay),f2(recPaidDays),f2(recNew)+star],
     [t.sev+NP,f2(num('rSev'))+'%',f2(sevMonth),'0.00',f2(sevNew)+star],
     [t.pen+NP,f2(num('rPen'))+'%',penElig?f2(pen):t.penFrom+penStartLbl,'0.00',f2(penNew)+star],
-    [t.vac+NP,f2(vacAcc),f2(dayVal)+star,f2(vacUsed),f2(vacNew)],
+    [t.vac+NP,f2(vacAcc),f2(vacDay)+star,f2(vacUsed),f2(vacNew)],
     [t.sickBal,f2(sickAcc),'',f2(sick),f2(sickNew)],
     [t.hol,f2(newYear?9:0),'',f2(holUsed),f2(holNew)]];
 
